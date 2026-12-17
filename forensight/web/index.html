@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ForenSight</title>
+<style>
+:root{
+  --ink:#16222c; --muted:#5a6b76; --paper:#f1f3f2; --panel:#ffffff; --rule:#d3dadc;
+  --teal:#0b6e75; --teal-soft:#dcebec; --red:#b42318; --amber:#a15c07; --blue:#3f5f8a; --brown:#7a5c2e;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 var(--sans)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+header{background:var(--ink);color:#eef2f3;padding:14px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+header h1{font:600 24px var(--serif);margin:0;letter-spacing:.2px}
+header .case{color:#aebcc4;font-size:13px}
+header .grow{flex:1}
+.btn{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--teal)}
+.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+header .btn{background:transparent;color:#eef2f3;border-color:#4b5d69}
+header .btn.primary{background:var(--teal);border-color:var(--teal)}
+.chip{display:inline-flex;gap:6px;align-items:center;border-radius:14px;padding:3px 10px;font-size:12px;border:1px solid #4b5d69}
+.chip.ok{background:#12383c;border-color:#1f6a70;color:#bfe6e8}
+.chip.bad{background:#4a1612;border-color:#b42318;color:#ffd5d0}
+main{padding:18px 24px;max-width:1500px;margin:0 auto}
+.lead{font:19px/1.4 var(--serif);margin:2px 0 14px;max-width:70ch}
+.strip{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px 4px}
+.strip h2{font:600 14px var(--sans);margin:0 0 4px;color:var(--muted)}
+.strip svg{width:100%;height:150px;display:block}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr) 360px;gap:14px;margin-top:14px;align-items:start}
+@media (max-width:1150px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+.panel h2{font:600 15px var(--sans);margin:0;padding:10px 14px;border-bottom:1px solid var(--rule)}
+.inc{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:10px 14px;cursor:pointer}
+.inc:last-child{border-bottom:0}
+.inc[aria-pressed=true]{background:var(--teal-soft)}
+.inc b{display:block}
+.inc small{color:var(--muted)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);padding:0 8px;flex-wrap:wrap}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 10px 7px;cursor:pointer;color:var(--muted)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--teal);font-weight:600}
+.body{padding:12px 14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td.t{white-space:nowrap}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e6eaec;vertical-align:top}
+th{font-weight:600;color:var(--muted);background:#f7f9f9;position:sticky;top:0}
+tr.row{cursor:pointer} tr.row:hover td{background:#f4f8f8} tr.row[aria-selected=true] td{background:var(--teal-soft)}
+.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
+.High{color:var(--red);font-weight:600}.Medium{color:var(--amber);font-weight:600}.Low{color:var(--muted)}
+.bar{height:8px;background:#e6eaec;border-radius:4px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--teal)}
+.narr p{margin:6px 0}
+.scroll{max-height:520px;overflow:auto}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filters input,.filters select{font:inherit;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:#fff}
+.muted{color:var(--muted)}
+.empty{padding:60px 20px;text-align:center}
+.empty h2{font:600 22px var(--serif);border:0}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:8px 0}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.reason{border-left:3px solid var(--teal);padding:2px 0 2px 10px;margin:8px 0}
+.reason b{display:block}
+.legend span{display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:12px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.err{color:var(--red);padding:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>ForenSight</h1>
+  <span class="case" id="caseLabel">No case loaded</span>
+  <span class="grow"></span>
+  <span id="custodyChip"></span>
+  <button class="btn primary" id="demoBtn">Run demo case</button>
+  <button class="btn" id="reportBtn" hidden>Open report</button>
+</header>
+<main id="app"></main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hhmmss = (iso) => iso.slice(11, 19);
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  if (!r.ok) { let d = {}; try { d = await r.json(); } catch (e) {} throw new Error(d.detail || r.statusText); }
+  return r.json();
+}
+
+const S = { R: null, ALL: [], inc: null, ev: null, tab: "findings", custody: null };
+
+async function load() {
+  const st = await api("/api/status");
+  if (!st.has_case) return renderEmpty();
+  S.R = await api("/api/results");
+  S.ALL = (await api("/api/events?limit=2000")).events;
+  S.inc = S.R.incidents.length ? S.R.incidents[0].id : null;
+  S.ev = null; S.tab = "findings"; S.custody = null;
+  renderAll();
+}
+
+function renderEmpty(msg) {
+  $("#caseLabel").textContent = "No case loaded";
+  $("#custodyChip").innerHTML = ""; $("#reportBtn").hidden = true;
+  $("#app").innerHTML = `<div class="panel empty"><h2>Start with a case</h2>
+    <p class="muted" style="max-width:56ch;margin:8px auto 16px">Run the demo to generate a simulated attack across web, mail, Windows, Linux, network and file-system evidence, then analyse it.
+    To analyse your own evidence, run <span class="mono">python -m forensight analyze &lt;folder&gt;</span> and reload.</p>
+    <button class="btn primary" id="demo2">Run demo case</button>${msg ? `<div class="err">${esc(msg)}</div>` : ""}</div>`;
+  $("#demo2").onclick = runDemo;
+}
+
+async function runDemo() {
+  const btns = [$("#demoBtn"), $("#demo2")].filter(Boolean);
+  btns.forEach((b) => { b.disabled = true; b.textContent = "Analysing evidence…"; });
+  try { await api("/api/demo", { method: "POST" }); await load(); }
+  catch (e) { renderEmpty(e.message); }
+  finally { $("#demoBtn").disabled = false; $("#demoBtn").textContent = "Run demo case"; }
+}
+
+function renderAll() {
+  const R = S.R, c = R.counts;
+  $("#caseLabel").textContent = `${R.case_id} · ${R.generated_at.slice(0, 16).replace("T", " ")} UTC`;
+  $("#custodyChip").innerHTML = `<span class="chip ${R.custody.ok ? "ok" : "bad"}" title="head ${esc(R.custody.head)}">${R.custody.ok ? "Custody verified" : "Custody check failed"} · ${R.custody.entries} entries</span>`;
+  $("#reportBtn").hidden = false;
+  $("#reportBtn").onclick = () => window.open("/api/report", "_blank");
+  const top = R.incidents[0];
+  $("#app").innerHTML = `
+    <p class="lead">${c.events.toLocaleString()} events were read from ${R.evidence.length} evidence files. ${c.flagged} need attention, grouped into ${c.incidents} incident${c.incidents === 1 ? "" : "s"}${top ? `; the largest links ${top.size} events across ${top.hosts.length} hosts` : ""}.</p>
+    <section class="strip" aria-label="Activity timeline"><h2>Event volume per 15 minutes (grey) with flagged events (marks)</h2><svg id="strip" role="img" aria-label="Timeline of flagged events"></svg></section>
+    <div class="grid">
+      <section class="panel"><h2>Incidents</h2><div id="incList"></div></section>
+      <section class="panel"><div class="tabs" role="tablist" id="tabs"></div><div class="body" id="tabBody"></div></section>
+      <aside class="panel"><h2>Why this was flagged</h2><div class="body" id="detail"></div></aside>
+    </div>`;
+  drawStrip(); drawIncidents(); drawTabs(); drawTab(); drawDetail();
+}
+
+/* ---------- timeline strip ---------- */
+function drawStrip() {
+  const svg = $("#strip"), W = 1000, H = 150, pad = { l: 34, r: 8, t: 8, b: 22 };
+  const ts = S.ALL.map((e) => Date.parse(e.timestamp));
+  const t0 = Math.min(...ts), t1 = Math.max(...ts), span = Math.max(1, t1 - t0);
+  const x = (t) => pad.l + ((t - t0) / span) * (W - pad.l - pad.r);
+  const bins = {}; const bw = 15 * 60000;
+  ts.forEach((t) => { const k = Math.floor((t - t0) / bw); bins[k] = (bins[k] || 0) + 1; });
+  const maxBin = Math.max(...Object.values(bins));
+  const ph = H - pad.t - pad.b;
+  let out = `<line x1="${pad.l}" x2="${W - pad.r}" y1="${H - pad.b}" y2="${H - pad.b}" stroke="#d3dadc"/>`;
+  Object.entries(bins).forEach(([k, n]) => {
+    const bx = x(t0 + k * bw), w = Math.max(2, (bw / span) * (W - pad.l - pad.r) - 1), h = (n / maxBin) * ph * 0.55;
+    out += `<rect x="${bx}" y="${H - pad.b - h}" width="${w}" height="${h}" fill="#dfe5e7"/>`;
+  });
+  const incOf = {}; S.R.incidents.forEach((i) => i.event_ids.forEach((id) => (incOf[id] = i.id)));
+  const flagged = Object.values(S.R.findings).sort((a, b) => a.score - b.score);
+  flagged.forEach((f) => {
+    const px = x(Date.parse(f.timestamp)), h = 14 + f.score * (ph - 18);
+    const col = f.band === "High" ? "#b42318" : f.band === "Medium" ? "#a15c07" : "#5a6b76";
+    const dim = S.inc && incOf[f.event_id] !== S.inc ? 0.25 : 1;
+    out += `<line x1="${px}" x2="${px}" y1="${H - pad.b}" y2="${H - pad.b - h}" stroke="${col}" stroke-width="2.2" opacity="${dim}" data-id="${esc(f.event_id)}" style="cursor:pointer"><title>${esc(hhmmss(f.timestamp))} ${esc(f.action)} (${f.score})</title></line>`;
+  });
+  const hour = 3600000;
+  for (let t = Math.ceil(t0 / hour) * hour; t <= t1; t += hour) {
+    out += `<text x="${x(t)}" y="${H - 6}" font-size="11" fill="#5a6b76" text-anchor="middle">${new Date(t).toISOString().slice(11, 16)}</text>`;
+  }
+  out += `<text x="2" y="${pad.t + 8}" font-size="11" fill="#5a6b76">score</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = out;
+  svg.querySelectorAll("line[data-id]").forEach((l) => (l.onclick = () => selectEvent(l.dataset.id)));
+}
+
+/* ---------- incidents ---------- */
+function drawIncidents() {
+  const el = $("#incList");
+  if (!S.R.incidents.length) { el.innerHTML = `<div class="body muted">Nothing crossed the score threshold.</div>`; return; }
+  el.innerHTML = S.R.incidents.map((i) => `<button class="inc" aria-pressed="${i.id === S.inc}" data-id="${i.id}">
+      <b>${i.id}${i.isolated ? " · single event" : ""}</b>
+      <small>${hhmmss(i.start)}–${hhmmss(i.end)} UTC · ${i.size} event${i.size === 1 ? "" : "s"} · peak ${i.max_score}</small><br>
+      <small>${esc(i.hosts.join(", "))}</small></button>`).join("");
+  el.querySelectorAll(".inc").forEach((b) => (b.onclick = () => { S.inc = b.dataset.id; S.ev = null; drawStrip(); drawIncidents(); drawTab(); drawDetail(); }));
+}
+
+/* ---------- tabs ---------- */
+const TABS = [["findings", "Findings"], ["story", "Attack story"], ["graph", "Entity graph"], ["events", "All events"], ["evidence", "Evidence"], ["custody", "Custody"], ["eval", "Evaluation"]];
+function drawTabs() {
+  $("#tabs").innerHTML = TABS.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${S.tab === k}" data-k="${k}">${l}</button>`).join("");
+  $("#tabs").querySelectorAll(".tab").forEach((b) => (b.onclick = () => { S.tab = b.dataset.k; drawTabs(); drawTab(); }));
+}
+function curInc() { return S.R.incidents.find((i) => i.id === S.inc); }
+
+function drawTab() {
+  const el = $("#tabBody"), R = S.R;
+  if (S.tab === "findings") {
+    const inc = curInc();
+    if (!inc) { el.innerHTML = `<p class="muted">No incident selected.</p>`; return; }
+    const rows = inc.event_ids.map((id) => R.findings[id]).filter(Boolean).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    el.innerHTML = `<div class="scroll"><table><thead><tr><th>Time</th><th>Score</th><th>Event</th><th>Source</th></tr></thead><tbody>${rows.map((f) => `
+      <tr class="row" tabindex="0" aria-selected="${S.ev === f.event_id}" data-id="${esc(f.event_id)}">
+        <td class="mono t">${hhmmss(f.timestamp)}</td>
+        <td><span class="${f.band}">${f.score.toFixed(2)}</span><div class="bar"><i style="width:${f.score * 100}%"></i></div></td>
+        <td><b>${esc(f.action.replace(/_/g, " "))}</b> · ${esc(f.actor)} · ${esc(f.host)}<br><span class="mono muted">${esc(f.object)}</span></td>
+        <td class="mono">${esc(f.evidence.artifact)}:${f.evidence.line}</td></tr>`).join("")}</tbody></table></div>`;
+    bindRows(el);
+  } else if (S.tab === "story") {
+    const inc = curInc();
+    el.innerHTML = !inc ? `<p class="muted">No incident selected.</p>` : `<div class="narr">${inc.narrative.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+      <table><thead><tr><th>Stage</th><th>First seen</th><th>Events</th><th>Hosts</th></tr></thead><tbody>${inc.stages.map((s) => `
+      <tr class="row" data-id="${esc(s.event_id)}"><td><b>${esc(s.tactic)}</b><br><span class="muted">${esc(s.headline)}</span></td><td class="mono t">${hhmmss(s.first)}</td><td>${s.count}</td><td>${esc(s.hosts.join(", "))}</td></tr>`).join("")}</tbody></table>`;
+    bindRows(el);
+  } else if (S.tab === "graph") {
+    drawGraph(el);
+  } else if (S.tab === "events") {
+    el.innerHTML = `<div class="filters">
+      <select id="fSrc"><option value="">All sources</option>${Object.keys(R.counts.by_source).map((s) => `<option>${s}</option>`).join("")}</select>
+      <select id="fScore"><option value="0">Any score</option><option value="0.3">Score ≥ 0.3</option><option value="0.5">Score ≥ 0.5 (flagged)</option></select>
+      <input id="fQ" type="search" placeholder="Search action, object, actor, host" size="32"></div><div id="evTable"></div>`;
+    const run = async () => {
+      const q = new URLSearchParams({ limit: 300, min_score: $("#fScore").value });
+      if ($("#fSrc").value) q.set("source", $("#fSrc").value);
+      if ($("#fQ").value) q.set("q", $("#fQ").value);
+      const d = await api("/api/events?" + q);
+      $("#evTable").innerHTML = `<div class="muted" style="margin-bottom:6px">Showing ${d.events.length} of ${d.total} events</div><div class="scroll"><table><thead><tr><th>Time</th><th>Source</th><th>Event</th><th>Score</th></tr></thead><tbody>${d.events.map((e) => `
+        <tr class="row" data-id="${esc(e.event_id)}" data-flag="${e.flagged}"><td class="mono t">${hhmmss(e.timestamp)}</td><td>${esc(e.source_type)}</td>
+        <td>${esc(e.action.replace(/_/g, " "))} · ${esc(e.actor)} · ${esc(e.host)}<br><span class="mono muted">${esc(e.object)}</span></td><td class="${e.band}">${e.score.toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`;
+      $("#evTable").querySelectorAll(".row").forEach((r) => (r.onclick = () => { if (r.dataset.flag === "true") selectEvent(r.dataset.id); }));
+    };
+    ["fSrc", "fScore"].forEach((id) => ($("#" + id).onchange = run)); $("#fQ").oninput = run; run();
+  } else if (S.tab === "evidence") {
+    el.innerHTML = `<table><thead><tr><th>File</th><th>Type</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody>${R.evidence.map((e) => `<tr><td>${esc(e.file)}</td><td>${esc(e.type)}</td><td>${e.bytes.toLocaleString()}</td><td class="mono">${esc(e.sha256)}</td></tr>`).join("")}</tbody></table>
+      <p class="muted">Each file was hashed, copied read-only, and logged before analysis. Every finding cites the file and line it came from.</p>`;
+  } else if (S.tab === "custody") {
+    drawCustody(el);
+  } else if (S.tab === "eval") {
+    drawEval(el);
+  }
+}
+function bindRows(root) {
+  root.querySelectorAll(".row").forEach((r) => {
+    r.onclick = () => selectEvent(r.dataset.id);
+    r.onkeydown = (e) => { if (e.key === "Enter") selectEvent(r.dataset.id); };
+  });
+}
+function selectEvent(id) {
+  if (!S.R.findings[id]) return;
+  const inc = S.R.incidents.find((i) => i.event_ids.includes(id));
+  if (inc) S.inc = inc.id;
+  S.ev = id; drawStrip(); drawIncidents(); if (S.tab === "findings" || S.tab === "story") drawTab(); drawDetail();
+}
+
+/* ---------- detail ---------- */
+function drawDetail() {
+  const el = $("#detail");
+  const f = S.ev && S.R.findings[S.ev];
+  if (!f) { el.innerHTML = `<p class="muted">Select a flagged event to see the rules, model signals and linked evidence behind its score.</p>`; return; }
+  const comp = f.components;
+  const bars = [["Rules", comp.rules], ["Anomaly model", comp.anomaly], ["Phishing language", comp.nlp], ["Cross-source link", comp.corroboration]]
+    .map(([n, v]) => `<tr><td>${n}</td><td style="width:50%"><div class="bar"><i style="width:${v * 100}%"></i></div></td><td>${v.toFixed(2)}</td></tr>`).join("");
+  el.innerHTML = `
+    <div><span class="${f.band}" style="font-size:22px">${f.score.toFixed(2)}</span> <span class="${f.band}">${f.band} confidence</span></div>
+    <p>${esc(f.summary)}</p>
+    <table><tbody>${bars}</tbody></table>
+    ${f.reasons.map((r) => `<div class="reason"><b>${esc(r.name)}</b>${esc(r.detail)}<br><span class="muted">${esc(r.tactic)} · ${esc(r.technique)} · weight ${r.weight}</span></div>`).join("")}
+    ${f.anomaly_factors.length ? `<h3 style="font-size:13px;margin:12px 0 2px">Unusual compared with similar events</h3>${f.anomaly_factors.map((a) => `<div>${esc(a.feature)}: ${a.value} (typical ${a.typical})</div>`).join("")}` : ""}
+    ${f.nlp_terms.length ? `<h3 style="font-size:13px;margin:12px 0 2px">Phrases driving the phishing score</h3><div>${f.nlp_terms.map((t) => esc(t[0])).join(", ")}</div>` : ""}
+    ${f.linked.length ? `<h3 style="font-size:13px;margin:12px 0 2px">Linked events</h3>${f.linked.map((l) => `<div><a href="#" data-id="${esc(l.event_id)}">${hhmmss(l.timestamp)} ${esc(l.source_type)} · ${esc(l.action.replace(/_/g, " "))}</a> <span class="muted">via ${esc(l.via)}</span></div>`).join("")}` : ""}
+    <h3 style="font-size:13px;margin:12px 0 2px">Evidence reference</h3>
+    <dl class="kv"><dt>File</dt><dd class="mono">${esc(f.evidence.artifact)}</dd><dt>Line</dt><dd>${f.evidence.line}</dd><dt>File SHA-256</dt><dd class="mono">${esc(f.evidence.sha256)}</dd></dl>`;
+  el.querySelectorAll("a[data-id]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); selectEvent(a.dataset.id); }));
+}
+
+/* ---------- graph ---------- */
+function drawGraph(el) {
+  const g = S.R.graph, W = 760, H = 460;
+  if (!g.nodes.length) { el.innerHTML = `<p class="muted">No entities to draw.</p>`; return; }
+  const ns = g.nodes.map((n, i) => ({ ...n, x: W / 2 + 160 * Math.cos(i * 2.4), y: H / 2 + 160 * Math.sin(i * 2.4), vx: 0, vy: 0 }));
+  const idx = Object.fromEntries(ns.map((n, i) => [n.id, i]));
+  const es = g.edges.map((e) => ({ a: idx[e.source], b: idx[e.target], w: e.count }));
+  for (let it = 0; it < 300; it++) {
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+      let dx = ns[i].x - ns[j].x, dy = ns[i].y - ns[j].y, d2 = dx * dx + dy * dy + 0.01, f = 2600 / d2, d = Math.sqrt(d2);
+      ns[i].vx += (dx / d) * f; ns[i].vy += (dy / d) * f; ns[j].vx -= (dx / d) * f; ns[j].vy -= (dy / d) * f;
+    }
+    es.forEach((e) => {
+      const A = ns[e.a], B = ns[e.b], dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - 90) * 0.02;
+      A.vx += (dx / d) * f; A.vy += (dy / d) * f; B.vx -= (dx / d) * f; B.vy -= (dy / d) * f;
+    });
+    ns.forEach((n) => { n.vx += (W / 2 - n.x) * 0.004; n.vy += (H / 2 - n.y) * 0.004; n.x = Math.max(40, Math.min(W - 40, n.x + Math.max(-8, Math.min(8, n.vx)))); n.y = Math.max(34, Math.min(H - 20, n.y + Math.max(-8, Math.min(8, n.vy)))); n.vx *= 0.82; n.vy *= 0.82; });
+  }
+  const col = { host: "#0b6e75", ip: "#3f5f8a", user: "#7a5c2e", hash: "#b42318", domain: "#6b4a8a" };
+  const ring = (s) => (s >= 0.8 ? "#b42318" : s >= 0.6 ? "#a15c07" : "#9aa7ae");
+  el.innerHTML = `<div class="legend">${Object.entries(col).map(([k, c]) => `<span><i style="background:${c}"></i>${k}</span>`).join("")}<span>ring colour = highest score</span></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;border:1px solid var(--rule);border-radius:4px;background:#fbfcfc" role="img" aria-label="Entity graph">
+    ${es.map((e) => `<line x1="${ns[e.a].x}" y1="${ns[e.a].y}" x2="${ns[e.b].x}" y2="${ns[e.b].y}" stroke="#c3ccd0" stroke-width="${Math.min(4, 0.6 + Math.log2(e.w + 1) * 0.5)}"/>`).join("")}
+    ${ns.map((n) => `<g><circle cx="${n.x}" cy="${n.y}" r="${6 + Math.min(10, Math.sqrt(n.count))}" fill="${col[n.type]}" stroke="${ring(n.score)}" stroke-width="3"><title>${esc(n.id)} · ${n.count} flagged events · peak ${n.score}</title></circle>
+      <text x="${n.x}" y="${n.y - 12 - Math.min(10, Math.sqrt(n.count))}" font-size="11" text-anchor="middle" fill="#16222c">${esc(n.label.length > 24 ? n.label.slice(0, 23) + "…" : n.label)}</text></g>`).join("")}</svg>
+    <p class="muted">Users, hosts, IP addresses, file hashes and domains that appear together in flagged events. Lines join entities seen in the same event.</p>`;
+}
+
+/* ---------- custody ---------- */
+async function drawCustody(el) {
+  el.innerHTML = `<p class="muted">Loading ledger…</p>`;
+  const d = await api("/api/custody"); const v = d.verification;
+  el.innerHTML = `<p><b class="${v.ok ? "" : "High"}">${v.ok ? "Ledger verified" : "Ledger check failed"}</b> — ${v.entries} entries${v.ok ? `, head ${esc(v.head.slice(0, 16))}…` : `; first bad entry #${v.first_bad}: ${esc(v.reason)}`}.
+    <button class="btn" id="recheck" style="margin-left:8px">Verify again</button></p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Details</th><th>Hash</th></tr></thead><tbody>${d.entries.map((e) => `
+      <tr><td>${e.seq}</td><td class="mono">${esc(e.timestamp.slice(11, 19))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td>
+      <td class="mono">${esc(JSON.stringify(e.details).slice(0, 110))}</td><td class="mono">${esc(e.entry_hash.slice(0, 10))}</td></tr>`).join("")}</tbody></table></div>
+    <p class="muted">Each entry contains the previous entry's hash and an Ed25519 signature. Editing, removing or re-ordering any entry breaks verification.</p>`;
+  $("#recheck").onclick = () => drawCustody(el);
+}
+
+/* ---------- evaluation ---------- */
+function drawEval(el) {
+  const m = S.R.metrics;
+  if (!m) { el.innerHTML = `<p class="muted">Evaluation needs ground truth, which only the simulated demo case has.</p>`; return; }
+  const t = m.triage, sc = m.stage_coverage, lg = m.ledger;
+  el.innerHTML = `<p>Ground truth: ${m.malicious_events} attack events among ${m.total_events.toLocaleString()}. Reaching ${Math.round(t.target_recall * 100)}% recall means reading ${t.events_to_review} events (${(t.share_of_all_events * 100).toFixed(1)}% of the evidence) in score order. Attack stages recovered: ${sc.found.length} of ${sc.expected.length}.</p>
+    <table><thead><tr><th>Configuration</th><th>Precision</th><th>Recall</th><th>F1</th><th>Flagged</th><th>False pos.</th><th>Missed</th></tr></thead><tbody>${m.variants.map((v) => `
+      <tr><td>${esc(v.name)}</td><td>${v.precision}</td><td>${v.recall}</td><td>${v.f1}</td><td>${v.flagged}</td><td>${v.fp}</td><td>${v.fn}</td></tr>`).join("")}</tbody></table>
+    <p class="muted">These numbers come from a scenario written by the same author as the rules, so they show the pipeline works end to end, not how it will do on real cases. The IOC and anomaly rows show how much each part contributes.</p>
+    <p>Custody ledger test: ${lg.entries} entries, edit detected: ${lg.edit_detected ? "yes" : "no"}, deletion detected: ${lg.delete_detected ? "yes" : "no"}, ${lg.append_ms_per_entry} ms per entry to write, ${lg.verify_ms_total} ms to verify all, about ${lg.bytes_per_entry} bytes per entry.</p>`;
+}
+
+$("#demoBtn").onclick = runDemo;
+load().catch((e) => renderEmpty(e.message));
+</script>
+</body>
+</html>
